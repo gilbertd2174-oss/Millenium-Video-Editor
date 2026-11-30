@@ -1,0 +1,50 @@
+{
+  "name": "millenium-pro-movie-editor",
+  "version": "2.13.6",
+  "description": "Millenium Pro-Movie Editor repair edition",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "test": "node tests/check.cjs && node tests/timeline.cjs",
+    "test:media": "node tests/export.cjs"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.elijah.videostudio",
+    "productName": "Millenium Pro-Movie Editor",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "README.md",
+      "assets/**",
+      "audio-fx.js",
+      "formats.js",
+      "timeline.js"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false,
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "extraResources": [
+      {
+        "from": "vendor/ffmpeg",
+        "to": "ffmpeg"
+      }
+    ],
+    "artifactName": "Millenium-Pro-Movie-Editor-${version}-${arch}-Setup.${ext}"
+  }
+}
