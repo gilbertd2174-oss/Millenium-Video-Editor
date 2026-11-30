@@ -1,1 +1,45 @@
+name: Build Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --foreground-scripts
+      - name: Bundle FFmpeg and FFprobe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-download
+          $root = Get-ChildItem ffmpeg-download -Directory | Select-Object -First 1
+          New-Item -ItemType Directory -Force vendor/ffmpeg | Out-Null
+          Copy-Item "$($root.FullName)/bin/ffmpeg.exe", "$($root.FullName)/bin/ffprobe.exe" vendor/ffmpeg
+          Copy-Item "$($root.FullName)/LICENSE" vendor/ffmpeg -ErrorAction Stop
+          & ./vendor/ffmpeg/ffmpeg.exe -version
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg failed' }
+          & ./vendor/ffmpeg/ffprobe.exe -version
+          if ($LASTEXITCODE -ne 0) { throw 'FFprobe failed' }
+      - name: Check JavaScript
+        run: |
+          node --check main.js
+          node --check preload.js
+      - name: Build installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:win -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elijah-Video-Studio-Windows-Installer
+          path: dist/*Setup.exe
+          if-no-files-found: error
 
